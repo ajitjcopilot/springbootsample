@@ -1,0 +1,122 @@
+spring:
+  application:
+    name: spring-boot-sample
+  
+  # Vault Configuration
+  cloud:
+    vault:
+      uri: ${VAULT_URI:https://vault:8200}
+      authentication: APPROLE
+      app-role:
+        role-id: ${VAULT_ROLE_ID}
+        secret-id: ${VAULT_SECRET_ID}
+        role: spring-boot-role
+      ssl:
+        trust-store: classpath:keystore.jks
+        trust-store-password: ${VAULT_TRUSTSTORE_PASSWORD}
+      kv:
+        enabled: true
+        backend: secret
+        application-name: spring-boot/application
+      fail-fast: true
+      config:
+        order: -10  # Higher precedence than local config
+      
+      # Enable Vault's database secrets engine
+      database:
+        enabled: true
+        role: mongodb
+        backend: database
+      
+      # Enable Vault's RabbitMQ secrets engine
+      rabbitmq:
+        enabled: true
+        role: rabbitmq
+        backend: rabbitmq
+  
+  # RabbitMQ configuration will be provided by Vault
+  rabbitmq:
+    host: ${vault.rabbitmq.host:localhost}
+    port: ${vault.rabbitmq.port:5672}
+    username: ${vault.rabbitmq.username:guest}
+    password: ${vault.rabbitmq.password:guest}
+    listener:
+      simple:
+        concurrency: 1-5
+        max-concurrency: 5
+        prefetch: 1
+        auto-startup: true
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    metrics:
+      enabled: true
+    env:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.75,0.9,0.95,0.99
+  tracing:
+    sampling:
+      probability: 1.0
+
+# Include profile-specific configurations
+spring:
+  config:
+    import:
+      - optional:classpath:application-${spring.profiles.active:dev}.yml
+      - optional:file:./config/application-${spring.profiles.active:dev}.yml
+      - optional:classpath:application-beta.yml
+      - optional:classpath:application-qa.yml
+      - optional:file:./config/application-beta.yml
+      - optional:file:./config/application-qa.yml
+
+# Vault specific configurations
+vault:
+  ssl:
+    trust-store: classpath:keystore.jks
+    trust-store-password: ${VAULT_TRUSTSTORE_PASSWORD}
+  app-role:
+    role-id: ${VAULT_ROLE_ID}
+    secret-id: ${VAULT_SECRET_ID}
+  database:
+    enabled: true
+    role: mongodb
+  rabbitmq:
+    enabled: true
+    role: rabbitmq
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.example: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/application.log
+    max-size: 10MB
+    max-history: 7
+
+# Application specific properties
+app:
+  cache:
+    ttl: 3600 # 1 hour
+  rabbitmq:
+    queue: sample.queue
+    exchange: sample.exchange
+    routing-key: sample.routing.key

@@ -1,0 +1,97 @@
+stages:
+  - test
+  - build
+  - deploy
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version -DinstallAtEnd=true -DdeployAtEnd=true"
+
+# Cache Maven dependencies
+cache:
+  paths:
+    - .m2/repository/
+    - target/
+
+# Build job
+maven-build:
+  image: maven:3.8.6-openjdk-21
+  stage: build
+  script:
+    - mvn $MAVEN_CLI_OPTS clean package
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+  only:
+    - main
+    - merge_requests
+
+# Test job
+maven-test:
+  image: maven:3.8.6-openjdk-21
+  stage: test
+  services:
+    - name: mongo:6.0
+      alias: mongo
+    - name: redis:7.0
+      alias: redis
+    - name: rabbitmq:3.11-management
+      alias: rabbitmq
+  script:
+    - mvn $MAVEN_CLI_OPTS test
+  only:
+    - main
+    - merge_requests
+
+# Deploy to development
+deploy-dev:
+  stage: deploy
+  image: alpine:3.16
+  variables:
+    ENVIRONMENT: dev
+  script:
+    - echo "Deploying to $ENVIRONMENT environment"
+    # Add your deployment script here
+    # Example: scp target/*.jar user@dev-server:/app/
+  environment:
+    name: development
+    url: https://dev.example.com
+  only:
+    - main
+
+# Deploy to beta
+# deploy-beta:
+#   stage: deploy
+#   image: alpine:3.16
+#   variables:
+#     ENVIRONMENT: beta
+#   script:
+#     - echo "Deploying to $ENVIRONMENT environment"
+#     # Add your deployment script here
+#   environment:
+#     name: beta
+#     url: https://beta.example.com
+#   only:
+#     - main
+#   when: manual
+#   dependencies:
+#     - maven-build
+
+# Deploy to production
+# deploy-prod:
+#   stage: deploy
+#   image: alpine:3.16
+#   variables:
+#     ENVIRONMENT: prod
+#   script:
+#     - echo "Deploying to $ENVIRONMENT environment"
+#     # Add your deployment script here
+#   environment:
+#     name: production
+#     url: https://prod.example.com
+#   only:
+#     - tags
+#   when: manual
+#   dependencies:
+#     - maven-build

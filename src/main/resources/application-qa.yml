@@ -1,0 +1,106 @@
+# QA Profile Configuration
+spring:
+  config:
+    activate:
+      on-profile: qa
+  
+  # QA database settings
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://qa-mongodb:27017/sampledb-qa}
+      auto-index-creation: true
+  
+  # QA server settings
+  main:
+    banner-mode: log
+  
+  # QA logging
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+# QA logging configuration
+logging:
+  level:
+    root: INFO
+    org.springframework: INFO
+    com.example: DEBUG
+    org.hibernate: INFO
+  file:
+    name: logs/application-qa.log
+    max-size: 50MB
+    max-history: 14
+
+# QA server configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /qa
+  error:
+    include-message: on-param
+    include-binding-errors: never
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 2KB
+
+# QA management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+      base-path: /qa/manage
+  endpoint:
+    health:
+      show-details: when-authorized
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+    loggers:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.75,0.9,0.95,0.99
+
+# QA specific properties
+feature:
+  cache:
+    enabled: true
+  maintenance:
+    enabled: false
+  test-data:
+    enabled: true
+
+# QA security settings
+security:
+  require-ssl: false
+  headers:
+    hsts: max-age=31536000 ; includeSubDomains
+    content-security-policy: default-src 'self'
+
+# QA test configuration
+testing:
+  mock-services: false
+  test-users:
+    - username: tester1
+      password: test123
+      roles: [QA, USER]
+    - username: tester2
+      password: test456
+      roles: [QA, ADMIN]
+
+# QA performance testing
+performance:
+  test-mode: false
+  max-requests: 1000
+  concurrent-users: 10

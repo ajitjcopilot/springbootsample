@@ -1,0 +1,84 @@
+# Beta Profile Configuration
+spring:
+  config:
+    activate:
+      on-profile: beta
+  
+  # Staging database settings
+  data:
+    mongodb:
+      auto-index-creation: false
+  
+  # Staging server settings
+  main:
+    banner-mode: log
+  
+  # Staging logging
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+# Staging logging configuration
+logging:
+  level:
+    root: INFO
+    org.springframework: WARN
+    com.example: INFO
+    org.hibernate: WARN
+  file:
+    name: logs/application-staging.log
+    max-size: 50MB
+    max-history: 14
+
+# Staging server configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /staging
+  error:
+    include-message: on-param
+    include-binding-errors: never
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 2KB
+
+# Staging management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+      base-path: /staging/manage
+  endpoint:
+    health:
+      show-details: when-authorized
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.75,0.9,0.95,0.99
+
+# Staging specific properties
+feature:
+  cache:
+    enabled: true
+  maintenance:
+    enabled: false
+
+# Staging security settings
+security:
+  require-ssl: true
+  headers:
+    hsts: max-age=31536000 ; includeSubDomains
+    content-security-policy: default-src 'self'

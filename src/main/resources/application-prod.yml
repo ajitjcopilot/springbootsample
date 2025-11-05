@@ -1,0 +1,167 @@
+# Production Profile Configuration
+spring:
+  config:
+    activate:
+      on-profile: prod
+  
+  # Production database settings
+  data:
+    mongodb:
+      auto-index-creation: false
+  
+  # Production server settings
+  main:
+    banner-mode: off
+  
+  # Production logging
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  
+  # Production database connection pooling
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+
+# Production logging configuration
+logging:
+  level:
+    root: WARN
+    org.springframework: WARN
+    com.example: INFO
+    org.hibernate: ERROR
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: /var/log/spring-boot/application.log
+    max-size: 100MB
+    max-history: 30
+    total-size-cap: 1GB
+  logback:
+    rollingpolicy:
+      max-file-size: 100MB
+      clean-history-on-start: true
+
+# Production server configuration
+server:
+  port: 8443
+  servlet:
+    context-path: /
+  error:
+    include-message: never
+    include-binding-errors: never
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 2KB
+  ssl:
+    enabled: true
+    key-store: ${KEYSTORE_PATH:file:/opt/keystore.p12}
+    key-store-password: ${KEYSTORE_PASS:}
+    key-store-type: PKCS12
+    key-alias: ${KEY_ALIAS:tomcat}
+    protocol: TLS
+    enabled-protocols: TLSv1.2,TLSv1.3
+    ciphers: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+
+# Production management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /manage
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.75,0.9,0.95,0.99
+  tracing:
+    sampling:
+      probability: 0.1
+
+# Production security settings
+security:
+  require-ssl: true
+  headers:
+    hsts: max-age=31536000 ; includeSubDomains ; preload
+    content-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:
+    xss-protection: 1; mode=block
+    x-frame-options: DENY
+    x-content-type-options: nosniff
+    referrer-policy: no-referrer
+
+# Production specific properties
+feature:
+  cache:
+    enabled: true
+  maintenance:
+    enabled: false
+
+# Production performance settings
+spring:
+  mvc:
+    async:
+      request-timeout: 30000
+  task:
+    execution:
+      thread-name-prefix: app-task-
+      pool:
+        core-size: 4
+        max-size: 8
+        queue-capacity: 100
+  batch:
+    job:
+      enabled: false
+
+# Production monitoring settings
+management:
+  health:
+    db:
+      enabled: true
+    diskSpace:
+      enabled: true
+    mongo:
+      enabled: true
+    rabbit:
+      enabled: true
+    redis:
+      enabled: true
+  info:
+    env:
+      enabled: true
+  metrics:
+    enable:
+      jvm: true
+      system: true
+      process: true
+      http: true
+      tomcat: true
+      jdbc: true
+      hikaricp: true
+      kafka: false
+      mongodb:
+        command: true
+        connectionpool: true
+        query: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
